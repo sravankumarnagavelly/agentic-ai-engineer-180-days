@@ -1,100 +1,39 @@
 
-import re
+from tools.calculator import (
+    add,
+    subtract,
+    multiply,
+    divide
+)
 
-# --------------------------------
-# 1. Define available tools
-# --------------------------------
+from tools.registry import ToolRegistry
+from agents.base_agent import BaseAgent
 
-def add_numbers(a, b):
-    return a + b
+def create_agent():
 
-def subtract_numbers(a, b):
-    return a - b
+    registry = ToolRegistry()
 
-def multiply_numbers(a, b):
-    return a * b
+    # Register tools
+    registry.register("add", add)
+    registry.register("subtract", subtract)
+    registry.register("multiply", multiply)
+    registry.register("divide", divide)
 
-# --------------------------------
-# 2. Tool registry
-# --------------------------------
+    # Create agent
+    agent = BaseAgent(
+        name="Developer Agent",
+        role="Mathematical assistant",
+        tool_registry=registry
+    )
 
-TOOLS = {
-    "add": add_numbers,
-    "subtract": subtract_numbers,
-    "multiply": multiply_numbers
-}
-
-# --------------------------------
-# 3. Simple planner
-# --------------------------------
-
-def planner(user_input):
-
-    text = user_input.lower()
-
-    numbers = re.findall(r"-?\d+(?:\.\d+)?", text)
-
-    if len(numbers) < 2:
-        return None
-
-    a, b = map(float, numbers[:2])
-
-    if any(word in text for word in ["add", "plus", "sum"]):
-        return {
-            "tool": "add",
-            "arguments": [a, b]
-        }
-
-    elif any(word in text for word in ["subtract", "minus"]):
-        return {
-            "tool": "subtract",
-            "arguments": [a, b]
-        }
-
-    elif any(word in text for word in ["multiply", "times"]):
-        return {
-            "tool": "multiply",
-            "arguments": [a, b]
-        }
-
-    return None
-
-# --------------------------------
-# 4. Agent execution loop
-# --------------------------------
-
-def run_agent(user_input):
-
-    print("\n[AGENT] Understanding request...")
-
-    action = planner(user_input)
-
-    if action is None:
-        return "I could not identify a supported operation."
-
-    print("[AGENT] Planning completed.")
-    print("[AGENT] Selected tool:", action["tool"])
-
-    tool = TOOLS.get(action["tool"])
-
-    if tool is None:
-        return "Tool not available."
-
-    print("[AGENT] Executing tool...")
-
-    result = tool(*action["arguments"])
-
-    print("[AGENT] Observation:", result)
-
-    return f"Final answer: {result}"
-
-# --------------------------------
-# 5. Main application
-# --------------------------------
+    return agent
 
 if __name__ == "__main__":
 
-    print("Welcome to Day 1 AI Agent")
+    agent = create_agent()
+
+    print("Modular AI Agent Started")
+    print("Available tools:", agent.tool_registry.list_tools())
 
     while True:
 
@@ -103,6 +42,12 @@ if __name__ == "__main__":
         if user_input.lower() in ["exit", "quit"]:
             break
 
-        response = run_agent(user_input)
+        try:
 
-        print("\nAgent:", response)
+            result = agent.run(user_input)
+
+            print("Agent:", result)
+
+        except ValueError as error:
+
+            print("Error:", error)
